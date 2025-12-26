@@ -9,7 +9,6 @@ app = Flask(__name__)
 CORS(app)
 
 # Initialize Groq Client
-# Render will provide the key via Environment Variables
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 def extract_text_from_pdf(file_storage):
@@ -29,7 +28,6 @@ def chat():
         uploaded_files = request.files.getlist('files')
         
         # Prepare content for Groq
-        # Groq expects a list of content parts (text, images)
         content_parts = []
         
         # 1. Add Text/PDF content first
@@ -58,6 +56,7 @@ def chat():
                 })
 
         # 3. Send to Groq
+        # UPDATED MODEL NAME HERE:
         chat_completion = client.chat.completions.create(
             messages=[
                 {
@@ -65,8 +64,8 @@ def chat():
                     "content": content_parts,
                 }
             ],
-            # Use Llama 3.2 Vision model (Free & Fast)
-            model="llama-3.2-11b-vision-preview", 
+            # Switched to the 90b Vision model which is currently supported
+            model="llama-3.2-90b-vision-preview", 
         )
 
         return jsonify({'reply': chat_completion.choices[0].message.content})
