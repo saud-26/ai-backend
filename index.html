@@ -188,6 +188,7 @@
         .file-controls {
             display: flex;
             gap: 10px;
+            flex-wrap: wrap;
         }
         
         .upload-btn {
@@ -268,8 +269,9 @@
 
         <div id="chat-box">
             <div class="message ai-message">
-                <strong>Hello!</strong><br>
-                Upload files or just chat. I save your history automatically.
+                <strong>System Online (Cloud Connected).</strong><br>
+                I am now running on your permanent cloud server.<br>
+                Upload files, folders, or just ask questions!
             </div>
         </div>
 
@@ -302,10 +304,8 @@
 
     <script>
         // --- CONFIGURATION ---
-        // Change this if using ngrok
-        const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-                        ? 'http://127.0.0.1:5000/chat' 
-                        : 'https://YOUR-NGROK-ID.ngrok-free.app/chat';
+        // I HAVE UPDATED THIS TO YOUR NEW RENDER SERVER URL:
+        const API_URL = 'https://ai-backend-1-anuh.onrender.com/chat';
 
         // --- STATE MANAGEMENT ---
         let currentChatId = null;
@@ -322,7 +322,7 @@
 
         // Initialize
         loadSidebar();
-        startNewChat(false); // Start fresh or load last chat logic could be added here
+        startNewChat(false); 
 
         // --- HISTORY FUNCTIONS ---
 
@@ -332,24 +332,23 @@
 
         function saveChatToStorage() {
             if (!currentChatId) return;
-            // Get current HTML of chatbox to save the visual state
-            // (In a real app, you'd save data models, but saving HTML is easier for this specific request)
             const messages = [];
             document.querySelectorAll('.message').forEach(msg => {
-                messages.push({
-                    role: msg.classList.contains('user-message') ? 'user' : 'ai',
-                    html: msg.innerHTML
-                });
+                // Only save messages that are not the "System Online" greeting
+                if (!msg.innerHTML.includes("System Online")) {
+                    messages.push({
+                        role: msg.classList.contains('user-message') ? 'user' : 'ai',
+                        html: msg.innerHTML
+                    });
+                }
             });
 
-            // Update chat object
             chats[currentChatId] = {
                 title: chats[currentChatId]?.title || 'New Conversation',
                 timestamp: Date.now(),
                 messages: messages
             };
 
-            // Save to local storage
             localStorage.setItem('ai_chats', JSON.stringify(chats));
             loadSidebar();
         }
@@ -392,7 +391,6 @@
             const chat = chats[id];
             chatBox.innerHTML = ''; // Clear current view
             
-            // Restore messages
             if(chat.messages && chat.messages.length > 0) {
                 chat.messages.forEach(msg => {
                     appendMessage(msg.html, msg.role, false);
@@ -402,11 +400,11 @@
             }
 
             currentChatTitle.textContent = chat.title;
-            loadSidebar(); // To update active state
+            loadSidebar(); 
         }
 
         function deleteChat(id, event) {
-            event.stopPropagation(); // Prevent clicking the item
+            event.stopPropagation(); 
             if(confirm('Delete this chat?')) {
                 delete chats[id];
                 localStorage.setItem('ai_chats', JSON.stringify(chats));
@@ -474,7 +472,7 @@
             if (!text && allSelectedFiles.length === 0) return;
 
             // Update Title if it's the first message
-            if (chats[currentChatId].messages.length <= 1) { // <= 1 because of default greeting
+            if (chats[currentChatId].messages.length <= 1) { 
                 const newTitle = text.substring(0, 20) || "File Analysis";
                 chats[currentChatId].title = newTitle;
             }
