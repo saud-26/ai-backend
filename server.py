@@ -56,7 +56,7 @@ def chat():
                 })
 
         # 3. Send to Groq
-        # UPDATED MODEL NAME HERE:
+        # *** NEWEST MODEL NAME (Llama 4 Scout) ***
         chat_completion = client.chat.completions.create(
             messages=[
                 {
@@ -64,8 +64,8 @@ def chat():
                     "content": content_parts,
                 }
             ],
-            # Switched to the 90b Vision model which is currently supported
-            model="llama-3.2-90b-vision-preview", 
+            # This is the replacement for the old vision models
+            model="meta-llama/llama-4-scout-17b-16e-instruct", 
         )
 
         return jsonify({'reply': chat_completion.choices[0].message.content})
