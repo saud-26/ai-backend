@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Workspace Pro</title>
+    <style>
+        /* --- 1. THEME & LAYOUT VARIABLES --- */
+        :root {
+            --bg-dark: #1a1a2e;       /* Main Background */
+            --bg-sidebar: #11111f;    /* Sidebar Background */
+            --card-bg: #16213e;       /* Chat Area Background */
+            --text-primary: #ffffff;
+            --text-secondary: #a7a7c1;
+            --accent-gradient: linear-gradient(135deg, #0f3460 0%, #533483 100%);
+            --user-bubble: #e94560;
+            --ai-bubble: #1f4068;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --hover-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex; /* Makes Sidebar and Chat sit side-by-side */
+        }
+
+        /* --- 2. SIDEBAR (LEFT) --- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            transition: width 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+        }
+
+        /* New Chat Button */
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--border-color);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .new-chat-btn:hover {
+            background: var(--accent-gradient);
+            border-color: transparent;
+        }
+
+        /* History List */
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.2s;
+            position: relative;
+        }
+        .history-item:hover {
+            background-color: var(--hover-color);
+            color: white;
+        }
+        .history-item.active {
+            background-color: #1f4068;
+            color: white;
+            font-weight: 500;
+        }
+        
+        /* Delete button for history items */
+        .delete-chat {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0;
+            color: #ff4d4d;
+            font-size: 12px;
+        }
+        .history-item:hover .delete-chat { opacity: 1; }
+
+        /* --- 3. MAIN CHAT AREA (RIGHT) --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-dark);
+            position: relative;
+        }
+
+        /* Header */
+        .chat-header {
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Chat Box */
+        #chat-box {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        /* Scrollbar Styling */
+        #chat-box::-webkit-scrollbar, .history-list::-webkit-scrollbar { width: 6px; }
+        #chat-box::-webkit-scrollbar-thumb, .history-list::-webkit-scrollbar-thumb { background: #533483; border-radius: 4px; }
+
+        /* Messages */
+        .message {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            font-size: 1rem;
+            line-height: 1.6;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--user-bubble);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background-color: var(--ai-bubble);
+            color: #e0e0e0;
+            border-bottom-left-radius: 2px;
+        }
+
+        /* --- 4. INPUT AREA --- */
+        .input-wrapper {
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .input-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .file-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .upload-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+        }
+        .upload-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+        input[type="file"] { display: none; }
+
+        .input-bar {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.05);
+            color: white;
+            outline: none;
+            font-size: 1rem;
+        }
+        input[type="text"]:focus { border-color: #533483; background: rgba(255,255,255,0.08); }
+
+        .send-btn {
+            padding: 0 30px;
+            border-radius: 30px;
+            border: none;
+            background: var(--accent-gradient);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+
+        .file-status { color: #e94560; font-size: 0.85rem; font-weight: bold; display: none; }
+        
+        /* Clear Files link */
+        .clear-files { font-size: 0.8rem; color: #aaa; text-decoration: underline; cursor: pointer; display: none; margin-left: 10px; }
+
+        /* Typing Dot Animation */
+        .typing-indicator { display: flex; gap: 5px; padding: 15px; background: var(--ai-bubble); border-radius: 18px; width: fit-content; margin-bottom: 10px;}
+        .dot { width: 8px; height: 8px; background: #aaa; border-radius: 50%; animation: blink 1.4s infinite; }
+        .dot:nth-child(2) { animation-delay: 0.2s; } .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0%, 100% { opacity: 0.2; } 20% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <button class="new-chat-btn" onclick="startNewChat()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                New Chat
+            </button>
+        </div>
+        <div class="history-list" id="history-list">
+            </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="chat-header">
+            <span id="current-chat-title">New Conversation</span>
+        </div>
+
+        <div id="chat-box">
+            <div class="message ai-message">
+                <strong>Hello!</strong><br>
+                Upload files or just chat. I save your history automatically.
+            </div>
+        </div>
+
+        <div class="input-wrapper">
+            <div class="input-container">
+                <div class="file-controls">
+                    <label for="input-files" class="upload-btn">
+                        📎 Add Files
+                    </label>
+                    <input type="file" id="input-files" multiple>
+
+                    <label for="input-folder" class="upload-btn">
+                        📂 Add Folder
+                    </label>
+                    <input type="file" id="input-folder" multiple webkitdirectory>
+
+                    <div style="display:flex; align-items:center;">
+                        <span id="file-status" class="file-status"></span>
+                        <span id="clear-files" class="clear-files" onclick="clearFiles()">Clear</span>
+                    </div>
+                </div>
+
+                <div class="input-bar">
+                    <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
+                    <button class="send-btn" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- CONFIGURATION ---
+        // Change this if using ngrok
+        const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                        ? 'http://127.0.0.1:5000/chat' 
+                        : 'https://YOUR-NGROK-ID.ngrok-free.app/chat';
+
+        // --- STATE MANAGEMENT ---
+        let currentChatId = null;
+        let chats = JSON.parse(localStorage.getItem('ai_chats')) || {};
+        let allSelectedFiles = [];
+
+        // DOM Elements
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const historyList = document.getElementById('history-list');
+        const fileStatus = document.getElementById('file-status');
+        const clearFilesBtn = document.getElementById('clear-files');
+        const currentChatTitle = document.getElementById('current-chat-title');
+
+        // Initialize
+        loadSidebar();
+        startNewChat(false); // Start fresh or load last chat logic could be added here
+
+        // --- HISTORY FUNCTIONS ---
+
+        function generateId() {
+            return 'chat_' + Date.now();
+        }
+
+        function saveChatToStorage() {
+            if (!currentChatId) return;
+            // Get current HTML of chatbox to save the visual state
+            // (In a real app, you'd save data models, but saving HTML is easier for this specific request)
+            const messages = [];
+            document.querySelectorAll('.message').forEach(msg => {
+                messages.push({
+                    role: msg.classList.contains('user-message') ? 'user' : 'ai',
+                    html: msg.innerHTML
+                });
+            });
+
+            // Update chat object
+            chats[currentChatId] = {
+                title: chats[currentChatId]?.title || 'New Conversation',
+                timestamp: Date.now(),
+                messages: messages
+            };
+
+            // Save to local storage
+            localStorage.setItem('ai_chats', JSON.stringify(chats));
+            loadSidebar();
+        }
+
+        function loadSidebar() {
+            historyList.innerHTML = '';
+            const sortedIds = Object.keys(chats).sort((a, b) => chats[b].timestamp - chats[a].timestamp);
+
+            sortedIds.forEach(id => {
+                const chat = chats[id];
+                const div = document.createElement('div');
+                div.className = `history-item ${id === currentChatId ? 'active' : ''}`;
+                div.innerHTML = `
+                    <span>${chat.title}</span>
+                    <span class="delete-chat" onclick="deleteChat('${id}', event)">✕</span>
+                `;
+                div.onclick = () => loadChat(id);
+                historyList.appendChild(div);
+            });
+        }
+
+        function startNewChat(clearUI = true) {
+            currentChatId = generateId();
+            if (clearUI) {
+                chatBox.innerHTML = `
+                    <div class="message ai-message">
+                        <strong>New Chat Started.</strong><br>
+                        Ready for your files and questions.
+                    </div>`;
+            }
+            currentChatTitle.textContent = "New Conversation";
+            
+            // Register new chat in object
+            chats[currentChatId] = { title: "New Conversation", messages: [] };
+            loadSidebar();
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            const chat = chats[id];
+            chatBox.innerHTML = ''; // Clear current view
+            
+            // Restore messages
+            if(chat.messages && chat.messages.length > 0) {
+                chat.messages.forEach(msg => {
+                    appendMessage(msg.html, msg.role, false);
+                });
+            } else {
+                chatBox.innerHTML = '<div class="message ai-message">Empty conversation.</div>';
+            }
+
+            currentChatTitle.textContent = chat.title;
+            loadSidebar(); // To update active state
+        }
+
+        function deleteChat(id, event) {
+            event.stopPropagation(); // Prevent clicking the item
+            if(confirm('Delete this chat?')) {
+                delete chats[id];
+                localStorage.setItem('ai_chats', JSON.stringify(chats));
+                if(id === currentChatId) startNewChat();
+                loadSidebar();
+            }
+        }
+
+        // --- FILE HANDLING ---
+        document.getElementById('input-files').addEventListener('change', handleFiles);
+        document.getElementById('input-folder').addEventListener('change', handleFiles);
+
+        function handleFiles(e) {
+            const newFiles = Array.from(e.target.files);
+            if(newFiles.length === 0) return;
+            allSelectedFiles = [...allSelectedFiles, ...newFiles];
+            updateFileUI();
+            e.target.value = ''; // Reset input
+        }
+
+        function updateFileUI() {
+            if(allSelectedFiles.length > 0) {
+                fileStatus.style.display = 'inline';
+                clearFilesBtn.style.display = 'inline';
+                fileStatus.textContent = `📎 ${allSelectedFiles.length} attached`;
+            } else {
+                fileStatus.style.display = 'none';
+                clearFilesBtn.style.display = 'none';
+            }
+        }
+
+        function clearFiles() {
+            allSelectedFiles = [];
+            updateFileUI();
+        }
+
+        // --- MESSAGING LOGIC ---
+
+        function appendMessage(html, role, save = true) {
+            const div = document.createElement('div');
+            div.className = `message ${role === 'user' ? 'user-message' : 'ai-message'}`;
+            div.innerHTML = html;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            if(save) saveChatToStorage();
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'typing-indicator';
+            div.id = 'typing';
+            div.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function removeTyping() {
+            const el = document.getElementById('typing');
+            if(el) el.remove();
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text && allSelectedFiles.length === 0) return;
+
+            // Update Title if it's the first message
+            if (chats[currentChatId].messages.length <= 1) { // <= 1 because of default greeting
+                const newTitle = text.substring(0, 20) || "File Analysis";
+                chats[currentChatId].title = newTitle;
+            }
+
+            // User Message UI
+            let userDisplay = text.replace(/\n/g, '<br>');
+            if (allSelectedFiles.length > 0) {
+                userDisplay += `<br><small style="opacity:0.7"><em>(Sent ${allSelectedFiles.length} files)</em></small>`;
+            }
+            appendMessage(userDisplay, 'user');
+
+            // Prepare Request
+            const formData = new FormData();
+            formData.append('message', text);
+            allSelectedFiles.forEach(f => formData.append('files', f));
+
+            userInput.value = '';
+            clearFiles();
+            showTyping();
+
+            try {
+                const response = await fetch(API_URL, { method: 'POST', body: formData });
+                if (!response.ok) throw new Error("Server Error");
+                const data = await response.json();
+                
+                removeTyping();
+                appendMessage(data.reply.replace(/\n/g, '<br>'), 'ai');
+
+            } catch (error) {
+                removeTyping();
+                appendMessage(`❌ Error: ${error.message}`, 'ai');
+            }
+        }
+
+        // Enter key to send
+        userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+    </script>
+</body>
+</html>
